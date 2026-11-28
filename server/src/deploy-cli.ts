@@ -263,7 +263,7 @@ async function syncDir(localDir: string, remoteDir: string, names: string[] | nu
 }
 
 try {
-  log(`Connexion FTP ${config.ftpUser}@${config.ftpHost}:${config.ftpPort} → ${remoteRoot}`);
+  log(`Connexion FTP à l’hébergeur → ${remoteRoot}`);
   await connect();
   await withRetry('racine', () => client.ensureDir(remoteRoot));
 

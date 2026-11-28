@@ -265,7 +265,7 @@ export function DetailModal({
         >
           {touchDevice && <span aria-hidden="true" className="absolute left-1/2 top-2 z-20 h-1.5 w-10 -translate-x-1/2 rounded-full bg-white/60 shadow" />}
           {showTrailer && item.trailer && !touchDevice ? (
-            <TrailerPlayer videoKey={item.trailer} title={item.title} onClose={() => setShowTrailer(false)} />
+            <TrailerPlayer videoKey={item.trailer} title={item.title} hideClose onClose={() => setShowTrailer(false)} />
           ) : (
             <>
               {backdrop ? (
@@ -343,8 +343,8 @@ export function DetailModal({
           )}
           <button
             type="button"
-            onClick={onClose}
-            aria-label="Fermer"
+            onClick={showTrailer && !touchDevice ? () => setShowTrailer(false) : onClose}
+            aria-label={showTrailer && !touchDevice ? 'Fermer la bande-annonce' : 'Fermer'}
             className="absolute right-4 top-4 z-10 grid h-9 w-9 place-items-center rounded-full bg-[#181818] text-white ring-1 ring-white/20 transition hover:bg-neutral-700"
           >
             <X className="h-5 w-5" />

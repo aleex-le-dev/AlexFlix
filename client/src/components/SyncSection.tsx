@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, CircleAlert, FileSearch, LoaderCircle, RefreshCw } from 'lucide-react';
+import { ArrowUp, CheckCircle2, CircleAlert, Clapperboard, FileSearch, LoaderCircle, RefreshCw, Tv } from 'lucide-react';
 
 /** Avancement publié par l'agent du PC (server/src/sync-agent.ts) dans sync-status.json. */
 interface CheckResult {
@@ -30,6 +30,53 @@ function ago(iso: string | null): string {
   if (seconds < 3600) return `il y a ${Math.round(seconds / 60)} min`;
   if (seconds < 86400) return `il y a ${Math.round(seconds / 3600)} h`;
   return `il y a ${Math.round(seconds / 86400)} j`;
+}
+
+/** « Ici.tout.commence.S07E65.FRENCH.1080p….mkv » → { title: 'Ici tout commence', episode: 'S07E65' }. */
+function readName(fileName: string): { title: string; episode: string | null; year: string | null } {
+  const base = (fileName.split('/').pop() ?? fileName).replace(/\.[a-z0-9]{2,4}$/i, '');
+  const episode = /\bS(\d{1,2})[ .]?E(\d{1,3})\b/i.exec(base);
+  const year = /(?:^|[ .(_-])((?:19|20)\d{2})(?=$|[ .)_-])/.exec(base);
+  const cut = Math.min(
+    ...[episode?.index, year?.index, /\b(?:2160p|1080p|720p|4k|multi|french|vff|vostfr|web|bluray|x26[45]|h26[45])\b/i.exec(base)?.index].filter(
+      (index): index is number => typeof index === 'number' && index > 0
+    ),
+    base.length
+  );
+  const title = base.slice(0, cut).replace(/[._]+/g, ' ').replace(/^\d+\s+/, '').replace(/[\s(-]+$/, '').trim() || base;
+  return {
+    title,
+    episode: episode ? `S${episode[1].padStart(2, '0')}E${episode[2].padStart(2, '0')}` : null,
+    year: year?.[1] ?? null
+  };
+}
+
+interface ChangeGroup {
+  key: string;
+  kind: 'added' | 'removed';
+  title: string;
+  episodes: string[];
+  year: string | null;
+}
+
+/** Regroupe les épisodes d'une même série (« 3 épisodes : S07E65 → E67 »). */
+function groupChanges(added: string[], removed: string[]): ChangeGroup[] {
+  const groups = new Map<string, ChangeGroup>();
+  for (const [kind, names] of [['added', added], ['removed', removed]] as const) {
+    for (const name of names) {
+      const parsed = readName(name);
+      const key = `${kind}:${parsed.title.toLowerCase()}${parsed.episode ? '' : `:${name}`}`;
+      const group = groups.get(key) ?? { key, kind, title: parsed.title, episodes: [], year: parsed.year };
+      if (parsed.episode) group.episodes.push(parsed.episode);
+      groups.set(key, group);
+    }
+  }
+  return [...groups.values()].map((group) => ({ ...group, episodes: group.episodes.sort() }));
+}
+
+function episodeSummary(episodes: string[]): string {
+  if (episodes.length === 1) return `Épisode ${episodes[0]}`;
+  return `${episodes.length} épisodes · ${episodes[0]} → ${episodes[episodes.length - 1].replace(/^S\d+/, '')}`;
 }
 
 /**
@@ -125,7 +172,7 @@ export function SyncSection() {
       </div>
 
       {check && check.state !== 'running' && !checking && (
-        <div className="mt-4 rounded-lg bg-black/30 p-3 text-sm">
+        <div className="mt-4 rounded-xl bg-black/30 p-4 text-sm ring-1 ring-white/5">
           {check.state === 'failed' ? (
             <p className="text-amber-400">Vérification impossible : {check.error}</p>
           ) : check.added.length === 0 && check.removed.length === 0 ? (
@@ -134,21 +181,50 @@ export function SyncSection() {
             </p>
           ) : (
             <>
-              <p className="font-semibold text-white">
-                {check.added.length > 0 && `${check.added.length} nouveauté${check.added.length > 1 ? 's' : ''}`}
-                {check.added.length > 0 && check.removed.length > 0 && ' · '}
-                {check.removed.length > 0 && `${check.removed.length} retiré${check.removed.length > 1 ? 's' : ''}`}
-                <span className="font-normal text-neutral-400"> · {ago(check.checkedAt)}</span>
-              </p>
-              <ul className="mt-2 max-h-40 space-y-0.5 overflow-y-auto text-xs">
-                {check.added.map((name) => (
-                  <li key={`+${name}`} className="truncate text-emerald-300">+ {name}</li>
-                ))}
-                {check.removed.map((name) => (
-                  <li key={`-${name}`} className="truncate text-neutral-400 line-through">− {name}</li>
-                ))}
+              <div className="flex flex-wrap items-center gap-2">
+                {check.added.length > 0 && (
+                  <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-400">
+                    +{check.added.length} nouveauté{check.added.length > 1 ? 's' : ''}
+                  </span>
+                )}
+                {check.removed.length > 0 && (
+                  <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-neutral-300">
+                    −{check.removed.length} retiré{check.removed.length > 1 ? 's' : ''}
+                  </span>
+                )}
+                <span className="ml-auto text-xs text-neutral-500">Vérifié {ago(check.checkedAt)}</span>
+              </div>
+              <ul className="mt-3 max-h-64 space-y-2 overflow-y-auto">
+                {groupChanges(check.added, check.removed).map((group) => {
+                  const added = group.kind === 'added';
+                  const Icon = group.episodes.length > 0 ? Tv : Clapperboard;
+                  return (
+                    <li key={group.key} className={`flex items-center gap-3 rounded-lg bg-white/[0.04] p-2.5 ring-1 ring-white/5 ${added ? '' : 'opacity-60'}`}>
+                      <span
+                        className={`grid h-10 w-10 shrink-0 place-items-center rounded-md ${added ? 'bg-emerald-500/15 text-emerald-400' : 'bg-white/10 text-neutral-400'}`}
+                      >
+                        <Icon className="h-5 w-5" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className={`block truncate font-semibold ${added ? 'text-white' : 'text-neutral-300 line-through decoration-neutral-500'}`}>{group.title}</span>
+                        <span className="block truncate text-xs text-neutral-400">
+                          {group.episodes.length > 0 ? episodeSummary(group.episodes) : group.year ? `Film · ${group.year}` : 'Film'}
+                        </span>
+                      </span>
+                      <span
+                        className={`shrink-0 rounded px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${
+                          added ? 'bg-emerald-500 text-black' : 'bg-white/10 text-neutral-400'
+                        }`}
+                      >
+                        {added ? 'Nouveau' : 'Retiré'}
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
-              <p className="mt-2 text-xs text-neutral-300">Cliquez sur « Synchroniser maintenant » pour les mettre sur le site.</p>
+              <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-neutral-400">
+                <ArrowUp className="h-3.5 w-3.5" /> Pas encore sur le site : lancez « Synchroniser maintenant ».
+              </p>
             </>
           )}
         </div>

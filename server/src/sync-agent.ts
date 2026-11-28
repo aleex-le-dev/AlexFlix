@@ -49,7 +49,8 @@ function push(force = false): void {
   if (!force && Date.now() - lastPush < 5000) return;
   lastPush = Date.now();
   status.agentSeenAt = new Date().toISOString();
-  const body = JSON.stringify(status);
+  // Jamais d'identifiant sur le site : « utilisateur@hôte » masqué dans le journal publié.
+  const body = JSON.stringify({ ...status, lines: status.lines.map((line) => line.replace(/[^\s@]+@[^\s:/]+/g, '•••')) });
   pushing = pushing.then(() => uploadSiteFile('sync-status.json', body).catch((error) => log(`Statut non envoyé : ${errorMessage(error)}`)));
 }
 
