@@ -344,7 +344,7 @@ export function Browse({ profile, profiles, onSwitchProfile, onManageProfiles, o
       {renderContent()}
 
       <footer className="relative z-[1] mt-auto px-4 pb-6 pt-16 text-center text-xs text-neutral-400 md:px-12">
-        <p>AlexFlix · Bibliothèque personnelle Freebox</p>
+        <p>Alex Drive · Bibliothèque personnelle Freebox</p>
       </footer>
 
       <AnimatePresence>

@@ -251,7 +251,7 @@ function ProfileEditor({ editing, canDelete, onCancel, onSave, onDelete, onAvata
     >
       <form onSubmit={submit} className="w-full max-w-2xl">
         <h1 className="text-4xl font-medium text-white md:text-6xl">{initial ? 'Modifier le profil' : 'Ajouter un profil'}</h1>
-        {!initial && <p className="mt-2 text-neutral-400">Ajoutez un profil pour une autre personne qui regarde AlexFlix.</p>}
+        {!initial && <p className="mt-2 text-neutral-400">Ajoutez un profil pour une autre personne qui regarde Alex Drive.</p>}
         <div className="mt-6 flex flex-col gap-6 border-y border-neutral-700 py-6 sm:flex-row">
           <ProfileAvatar avatar={avatar} className="h-28 w-28 shrink-0 rounded-md md:h-32 md:w-32" />
           <div className="flex-1">

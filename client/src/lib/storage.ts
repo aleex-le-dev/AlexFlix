@@ -130,10 +130,33 @@ export function toggleFavorite(id: string): void {
 }
 
 let progressCache: { key: string; raw: string | null; value: Record<string, ProgressEntry> } = { key: '', raw: null, value: {} };
+let movedFiles: Record<string, string> = {};
+
+/** Fichiers renommés sur le disque : leur progression est reportée sur le nouveau fichier. */
+export function setMovedFiles(moved: Record<string, string>): void {
+  movedFiles = moved;
+  progressCache = { key: '', raw: null, value: {} };
+}
+
+function followMoves(map: Record<string, ProgressEntry>): Record<string, ProgressEntry> {
+  if (!Object.keys(movedFiles).length) return map;
+  let out: Record<string, ProgressEntry> | null = null;
+  for (const entry of Object.values(map)) {
+    const target = movedFiles[entry.fileId];
+    if (!target) continue;
+    out ??= { ...map };
+    delete out[entry.fileId];
+    const current = out[target];
+    if (!current || current.updatedAt < entry.updatedAt) out[target] = { ...entry, fileId: target };
+  }
+  return out ?? map;
+}
+
 export function getProgressMap(): Record<string, ProgressEntry> {
   const key = progressKey();
   const raw = rawGet(key);
-  if (key !== progressCache.key || raw !== progressCache.raw) progressCache = { key, raw, value: read<Record<string, ProgressEntry>>(key, {}) };
+  if (key !== progressCache.key || raw !== progressCache.raw)
+    progressCache = { key, raw, value: followMoves(read<Record<string, ProgressEntry>>(key, {})) };
   return progressCache.value;
 }
 

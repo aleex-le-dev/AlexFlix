@@ -11,6 +11,7 @@ import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { config, PROJECT_ROOT } from './config.js';
+import { FreeboxClient, toFreeboxPath } from './lib/freebox.js';
 import { uploadSiteFile } from './lib/site-ftp.js';
 import { Scanner } from './lib/scanner.js';
 import { CatalogStore } from './lib/store.js';
@@ -37,6 +38,8 @@ interface SyncStatus {
   finishedAt: string | null;
   step: string;
   lines: string[];
+  /** Disque de la Freebox lisible ? (vérifié à chaque signal de présence) */
+  disk?: { state: 'ok' | 'absent' | 'unknown'; checkedAt: string };
 }
 
 const status: SyncStatus = { state: 'idle', agentSeenAt: new Date().toISOString(), startedAt: null, finishedAt: null, step: '', lines: [] };
@@ -163,6 +166,27 @@ async function checkNow(): Promise<void> {
   await pushing;
 }
 
+/** Le dossier des films est-il lisible sur la Freebox ? (disque débranché = « absent ») */
+async function checkDisk(): Promise<void> {
+  const freebox = new FreeboxClient(() => undefined);
+  let state: 'ok' | 'absent' | 'unknown' = 'unknown';
+  try {
+    await freebox.open();
+    try {
+      const entries = await freebox.listDir(toFreeboxPath(config.freeboxMediaRoot));
+      state = entries.length > 0 ? 'ok' : 'absent';
+    } catch {
+      state = 'absent';
+    }
+  } catch {
+    state = 'unknown';
+  } finally {
+    await freebox.close().catch(() => undefined);
+  }
+  if (status.disk?.state !== state) log(`Disque Freebox : ${state}`);
+  status.disk = { state, checkedAt: new Date().toISOString() };
+}
+
 async function main(): Promise<void> {
   if (!site) throw new Error('SITE_URL manquant dans .env');
   if (!acquireLock()) {
@@ -170,6 +194,7 @@ async function main(): Promise<void> {
     return;
   }
   log(`Agent démarré : surveillance de ${site}/__api/sync toutes les ${POLL_MS / 1000} s.`);
+  await checkDisk();
   push(true);
   let lastHeartbeat = Date.now();
   for (;;) {
@@ -181,6 +206,7 @@ async function main(): Promise<void> {
         else await syncNow();
         lastHeartbeat = Date.now();
       } else if (Date.now() - lastHeartbeat > HEARTBEAT_MS) {
+        await checkDisk();
         push(true);
         lastHeartbeat = Date.now();
       }

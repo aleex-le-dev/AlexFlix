@@ -18,6 +18,7 @@ interface SyncStatus {
   finishedAt: string | null;
   step: string;
   lines: string[];
+  disk?: { state: 'ok' | 'absent' | 'unknown'; checkedAt: string };
 }
 
 /** Le PC signale sa présence toutes les 5 min : au-delà de 7 min sans nouvelles, il est sans doute éteint. */
@@ -228,6 +229,11 @@ export function SyncSection() {
             </>
           )}
         </div>
+      )}
+      {online && status?.disk?.state === 'absent' && (
+        <p className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-400 ring-1 ring-amber-500/20">
+          <CircleAlert className="h-4 w-4 shrink-0" /> Disque de la Freebox introuvable : rebranchez-le (lecture impossible en attendant).
+        </p>
       )}
       {!online && <p className="mt-2 text-xs text-amber-400">Allumez le PC (l'agent démarre avec Windows) pour lancer une synchronisation.</p>}
       {error && <p className="mt-2 text-xs text-amber-400">{error}</p>}

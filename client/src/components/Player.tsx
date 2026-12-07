@@ -384,6 +384,17 @@ export function Player({ item, fileId, onClose, onChangeFile, saga = [], onPlayI
       return;
     }
     setWaiting(false);
+    if (__VITRINE__ && modeRef.current === 'direct') {
+      // Le PC signale toutes les 5 min si le disque de la Freebox est lisible : message précis s'il est débranché.
+      void fetch(`/sync-status.json?t=${Date.now()}`, { cache: 'no-store', credentials: 'include' })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((sync: { disk?: { state: string; checkedAt: string } } | null) => {
+          if (sync?.disk?.state === 'absent' && Date.now() - new Date(sync.disk.checkedAt).getTime() < 15 * 60_000) {
+            setError('Le disque dur de la Freebox est débranché ou éteint. Rebranchez-le, puis relancez la lecture.');
+          }
+        })
+        .catch(() => undefined);
+    }
     setError(
       modeRef.current === 'transcode'
         ? 'Le transcodage FFmpeg a échoué pour ce fichier.'

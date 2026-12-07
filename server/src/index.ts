@@ -60,7 +60,7 @@ app.addHook('onSend', async (_request, reply, payload) => {
 });
 
 app.get('/api/health', async () => ({
-  name: 'AlexFlix',
+  name: 'Alex Drive',
   status: 'ok',
   mediaReachable: fs.existsSync(config.mediaPath),
   tmdb: tmdbEnabled(),
@@ -88,7 +88,7 @@ if (fs.existsSync(path.join(config.clientDist, 'index.html'))) {
 } else {
   app.setNotFoundHandler((request, reply) => {
     if (request.url.startsWith('/api/')) return reply.code(404).send({ error: 'Route inconnue.' });
-    return reply.code(404).type('text/plain; charset=utf-8').send('AlexFlix : interface non compilée (npm run build) ou utilisez Vite en dev.');
+    return reply.code(404).type('text/plain; charset=utf-8').send('Alex Drive : interface non compilée (npm run build) ou utilisez Vite en dev.');
   });
 }
 
@@ -96,7 +96,7 @@ await detectFfmpeg();
 await app.listen({ port: config.port, host: config.host });
 
 app.log.info(
-  `AlexFlix prêt sur http://localhost:${config.port} · médias : ${config.mediaPath} · TMDB : ${
+  `Alex Drive prêt sur http://localhost:${config.port} · médias : ${config.mediaPath} · TMDB : ${
     tmdbEnabled() ? 'actif' : 'désactivé'
   } · FFmpeg : ${transcodeAvailable() ? 'actif' : 'inactif'}`
 );
@@ -109,7 +109,7 @@ if (config.scanIntervalMinutes > 0) {
 }
 
 const shutdown = async (signal: string): Promise<void> => {
-  app.log.info(`${signal} reçu, arrêt d'AlexFlix…`);
+  app.log.info(`${signal} reçu, arrêt d'Alex Drive…`);
   await app.close();
   process.exit(0);
 };

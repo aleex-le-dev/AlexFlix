@@ -182,6 +182,7 @@ const webImageNames = await buildWebImages(imageNames, log);
 const catalog = {
   updatedAt: new Date().toISOString(),
   baselineAt: store.baselineAt(),
+  moved: store.data.moved ?? {},
   people,
   items,
   genres,

@@ -108,6 +108,8 @@ export interface CatalogResponse {
   updatedAt: string;
   people?: PersonAvatar[];
   baselineAt?: string | null;
+  /** Fichiers renommés : ancien id → nouvel id (la reprise de lecture suit). */
+  moved?: Record<string, string>;
   items: MediaItem[];
   genres: Facet[];
   keywords: Facet[];

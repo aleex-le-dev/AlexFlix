@@ -14,7 +14,7 @@ const store = new CatalogStore(config.dataDir);
 await store.load();
 const scanner = new Scanner(store);
 
-console.log(`AlexFlix — scan ${full ? 'complet' : 'delta'} de ${config.mediaPath} (TMDB ${tmdbEnabled() ? 'actif' : 'désactivé'})`);
+console.log(`Alex Drive — scan ${full ? 'complet' : 'delta'} de ${config.mediaPath} (TMDB ${tmdbEnabled() ? 'actif' : 'désactivé'})`);
 
 const timer = setInterval(() => {
   const status = scanner.getStatus();

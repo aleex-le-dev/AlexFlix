@@ -149,6 +149,10 @@ export class Scanner {
         todo.push({ ...file, id, parsed, key: lookupKeyOf(parsed) });
       }
 
+      // Fichiers disparus : mémorisés pour reconnaître un renommage (même titre, même saison / épisode).
+      const gone = Object.values(working.files)
+        .filter((file) => !seen.has(file.id))
+        .map((file) => ({ id: file.id, itemId: file.itemId, season: file.season, episode: file.episode }));
       for (const id of Object.keys(working.files)) {
         if (!seen.has(id)) {
           this.detach(working, id);
@@ -186,6 +190,7 @@ export class Scanner {
       );
 
       this.status.phase = 'saving';
+      this.recordMoves(working, gone, new Set(todo.map((file) => file.id).filter((id) => !previous.files[id])));
       if (!working.baselineAt) working.baselineAt = nowIso();
       this.store.replace(working);
       await this.store.save();
@@ -201,6 +206,28 @@ export class Scanner {
       this.status.running = false;
       this.status.finishedAt = nowIso();
     }
+  }
+
+  private recordMoves(
+    working: Catalog,
+    gone: Array<{ id: string; itemId: string; season: number | null; episode: number | null }>,
+    added: Set<string>
+  ): void {
+    if (gone.length === 0 || added.size === 0) return;
+    const moved = { ...(working.moved ?? {}) };
+    const taken = new Set<string>();
+    for (const old of gone) {
+      const target = [...added]
+        .map((id) => working.files[id])
+        .find((file) => file && !taken.has(file.id) && file.itemId === old.itemId && file.season === old.season && file.episode === old.episode);
+      if (!target) continue;
+      taken.add(target.id);
+      moved[old.id] = target.id;
+      // Renommé plusieurs fois : les anciens ids suivent jusqu'au fichier actuel.
+      for (const [from, to] of Object.entries(moved)) if (to === old.id) moved[from] = target.id;
+    }
+    const entries = Object.entries(moved).filter(([, to]) => working.files[to]);
+    working.moved = Object.fromEntries(entries.slice(-2000));
   }
 
   private needsRetry(working: Catalog, file: MediaFile): boolean {

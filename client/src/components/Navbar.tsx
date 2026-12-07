@@ -71,7 +71,7 @@ export function Navbar({ profile, profiles, onSwitchProfile, onManageProfiles, o
       }`}
     >
       <nav className="flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center gap-3 px-4 pt-[env(safe-area-inset-top)] md:h-[68px] md:px-12 md:pt-0">
-        <button type="button" onClick={() => onTab('movies')} className="shrink-0" aria-label="Films AlexFlix">
+        <button type="button" onClick={() => onTab('movies')} className="shrink-0" aria-label="Films Alex Drive">
           <Logo size="sm" />
         </button>
 

@@ -68,6 +68,8 @@ export interface Catalog {
   items: Record<string, MediaItem>;
   files: Record<string, MediaFile>;
   lookups: Record<string, LookupEntry>;
+  /** Fichiers renommés / déplacés : ancien id → nouvel id (même titre, même épisode), pour garder la reprise de lecture. */
+  moved?: Record<string, string>;
 }
 
 export interface ParsedName {

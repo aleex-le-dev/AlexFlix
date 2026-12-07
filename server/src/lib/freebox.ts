@@ -192,6 +192,12 @@ export class FreeboxClient {
     await this.request('DELETE', `/share_link/${token}`);
   }
 
+  /** Supprime des fichiers du disque (chemins en clair). Réservé aux pistes son générées par Alex Drive. */
+  async removeFiles(fullPaths: string[]): Promise<void> {
+    if (fullPaths.length === 0) return;
+    await this.request('POST', '/fs/rm/', { files: fullPaths.map((fullPath) => toFreeboxPath(fullPath)) });
+  }
+
   /** Crée le dossier s'il n'existe pas (parent et nom en clair). */
   async ensureDir(parentPath: string, name: string): Promise<void> {
     const entries = await this.listDir(toFreeboxPath(parentPath));

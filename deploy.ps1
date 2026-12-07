@@ -32,7 +32,7 @@ function Get-EnvValue([string]$Name) {
 }
 
 try {
-  Write-Host "ALEXFLIX - deploiement" -ForegroundColor Red
+  Write-Host "ALEX DRIVE - deploiement" -ForegroundColor Red
 
   if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'Node.js introuvable : installez-le depuis https://nodejs.org' }
   if (-not (Test-Path -LiteralPath '.env')) { throw 'Fichier .env manquant : copiez .env.example en .env puis completez-le.' }

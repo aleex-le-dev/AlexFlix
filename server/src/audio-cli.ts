@@ -18,7 +18,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { config, validateConfig } from './config.js';
-import { FreeboxClient } from './lib/freebox.js';
+import { FreeboxClient, toFreeboxPath } from './lib/freebox.js';
 import { CatalogStore } from './lib/store.js';
 import { uploadSiteFile } from './lib/site-ftp.js';
 import { errorMessage } from './lib/utils.js';
@@ -232,6 +232,15 @@ async function main(): Promise<void> {
   };
 
   if (todo.length === 0) {
+    const cleaner = new FreeboxClient(log);
+    try {
+      await cleaner.open();
+      if (await cleanOrphans(cleaner, store, tracks)) await writeTracks(tracks);
+    } catch (error) {
+      log(`Nettoyage des pistes orphelines impossible : ${errorMessage(error)}`);
+    } finally {
+      await cleaner.close();
+    }
     pushStatus(false, 0);
     await statusChain;
     return;
@@ -308,6 +317,11 @@ async function main(): Promise<void> {
     await Promise.all(Array.from({ length: Math.min(CONCURRENCY, todo.length) }, worker));
   } finally {
     await saving;
+    try {
+      if (await cleanOrphans(freebox, store, tracks)) await writeTracks(tracks);
+    } catch (error) {
+      log(`Nettoyage des pistes orphelines impossible : ${errorMessage(error)}`);
+    }
     await freebox.close();
     await fs.rm(tmpDir, { recursive: true, force: true });
     if (statusTimer) clearTimeout(statusTimer);
@@ -318,6 +332,40 @@ async function main(): Promise<void> {
   }
   const summary = Object.values(tracks).reduce<Record<string, number>>((acc, track) => ({ ...acc, [track.status]: (acc[track.status] ?? 0) + 1 }), {});
   log(`Terminé : ${JSON.stringify(summary)}. Pistes publiées sur le site.`);
+}
+
+async function writeTracks(tracks: Record<string, AudioTrack>): Promise<void> {
+  const tmp = `${audioTracksFile()}.tmp`;
+  await fs.writeFile(tmp, JSON.stringify(tracks, null, 2));
+  await fs.rename(tmp, audioTracksFile());
+}
+
+/**
+ * Pistes son de vidéos retirées ou renommées (~150 Mo chacune) : supprimées du dossier AlexFlix-audio,
+ * avec leur lien de partage. Ne touche qu'à ce dossier, et jamais si le catalogue semble vide (disque absent).
+ */
+async function cleanOrphans(freebox: FreeboxClient, store: CatalogStore, tracks: Record<string, AudioTrack>): Promise<boolean> {
+  const known = store.data.files;
+  if (Object.keys(known).length < 50) return false;
+  const entries = await freebox.listDir(toFreeboxPath(AUDIO_DIR));
+  const orphanFiles = entries.filter((entry) => entry.type !== 'dir' && /^[0-9a-f]{16}\.m4a$/.test(entry.name) && !known[entry.name.slice(0, 16)]);
+  let changed = false;
+  for (const entry of orphanFiles) {
+    const id = entry.name.slice(0, 16);
+    const token = tracks[id]?.token;
+    if (token) await freebox.deleteShareLink(token).catch(() => undefined);
+    await freebox.removeFiles([`${AUDIO_DIR}/${entry.name}`]);
+    delete tracks[id];
+    changed = true;
+  }
+  for (const id of Object.keys(tracks)) {
+    if (!known[id]) {
+      delete tracks[id];
+      changed = true;
+    }
+  }
+  if (orphanFiles.length > 0) log(`Nettoyage : ${orphanFiles.length} piste(s) son orpheline(s) supprimée(s).`);
+  return changed;
 }
 
 main().catch((error) => {

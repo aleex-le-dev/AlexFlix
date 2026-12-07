@@ -271,15 +271,15 @@ function ap_login_page(array $cfg, ?string $error, int $status): void
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#141414">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="AlexFlix">
-<meta property="og:title" content="AlexFlix">
+<meta property="og:site_name" content="Alex Drive">
+<meta property="og:title" content="Alex Drive">
 <meta property="og:description" content="Films et séries de la maison — vidéothèque privée">
 <meta property="og:image" content="https://{$host}/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<title>AlexFlix</title>
+<title>Alex Drive</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23141414'/%3E%3Cpath d='M18 54 L29 10 H35 L46 54 H38.5 L36.3 44 H27.7 L25.5 54 Z M29.2 37 H34.8 L32 23.5 Z' fill='%23e50914'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -316,7 +316,7 @@ h2{margin:0 0 34px;max-width:640px;text-align:center;font-size:clamp(22px,3vw,36
 </style>
 </head>
 <body>
-<header><span class="logo"><span class="a">ALEXFLIX</span></span></header>
+<header><span class="logo"><span class="a">ALEX DRIVE</span></span></header>
 <main>
 <h1>Qui est-ce ?</h1>
 <div class="profiles">{$tiles}</div>
